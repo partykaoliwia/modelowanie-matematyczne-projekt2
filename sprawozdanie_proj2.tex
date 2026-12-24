@@ -1,0 +1,681 @@
+% Kompilacja w~Overleaf: pdfLaTeX, dokument główny sprawozdanie_proj2.tex.
+% Rysunki w~folderze kod/wykresy są wektorowymi plikami PDF z~main.m.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[polish]{babel}
+\usepackage{microtype}
+\usepackage[a4paper,hmargin=2.45cm,vmargin=1.95cm,footskip=1cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Rozwiązywanie układów równań różniczkowych zwyczajnych},
+  pdfauthor={Oliwia Partyka, Patrycja Borkowska, Ziemowit Jakuczun},
+  pdfsubject={Modelowanie matematyczne, zadanie projektowe nr 2, G11}
+}
+\addto\captionspolish{%
+  \renewcommand{\figurename}{Rysunek}%
+  \renewcommand{\tablename}{Tabela}%
+  \renewcommand{\refname}{Wykorzystane źródła}%
+}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\intextsep}{8pt plus 2pt minus 1pt}
+\setlength{\abovecaptionskip}{5pt}
+\setlength{\belowcaptionskip}{3pt}
+\setlength{\tabcolsep}{5pt}
+\raggedbottom
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\floatsep}{8pt}
+\setlength{\textfloatsep}{8pt}
+\newcommand{\Y}{\mathbf{y}}
+\newcommand{\F}{\mathbf{f}}
+\newcommand{\J}{\mathbf{J}}
+\newcommand{\G}{\mathbf{G}}
+\newcommand{\V}{\mathbf{v}}
+\newcommand{\Yref}{\Y_{\mathrm{ref}}}
+\newcommand{\hk}{h_{\mathrm{kryt}}}
+\newcommand{\dint}{\mathrm{d}}
+\newcommand{\imag}{\mathrm{j}}
+\newcommand{\wykres}[1]{\makebox[\linewidth][c]{\includegraphics[width=1.00\linewidth]{#1.pdf}}}
+
+\begin{document}
+\begin{titlepage}
+\centering
+{\Large Politechnika Warszawska\par}
+\vspace{0.25em}
+{\large Wydział Matematyki i~Nauk Informacyjnych\par}
+\vspace{2.8cm}
+{\large Modelowanie matematyczne\par}
+Semestr zimowy 2026/27\par
+\vspace{1.4cm}
+{\Huge\bfseries Rozwiązywanie układów\\[0.18em]
+równań różniczkowych zwyczajnych\par}
+\vspace{0.6cm}
+{\large Sprawozdanie z~zadania projektowego nr 2\par}
+\vspace{1.9cm}
+{\large Grupa G11, zespół nr 1\par}
+\vspace{0.55em}
+{\large Oliwia Partyka\\Patrycja Borkowska\\Ziemowit Jakuczun\par}
+\vspace{1.1cm}
+Prowadzący --- dr inż. Jakub Wagner\par
+\vfill
+Warszawa, 22 grudnia 2026 r.\par
+\end{titlepage}
+\setcounter{page}{2}
+{\small\tableofcontents}
+
+\section*{Lista symboli matematycznych i~akronimów}
+\phantomsection
+\addcontentsline{toc}{section}{Lista symboli matematycznych i~akronimów}
+\noindent\textbf{Symbole matematyczne}\par\smallskip
+\noindent\begin{tabular}{@{}p{0.235\textwidth}p{0.74\textwidth}@{}}
+$t,\ T,\ h$ & czas, koniec przedziału i~długość kroku całkowania \\
+$n,\ N,\ t_n$ & numer kroku, liczba pełnych kroków i~chwila $nh$ \\
+$x,y,z,\ \Y$ & składowe rozwiązania i~wektor stanu $(x,y,z)^{\mathsf T}$ \\
+$\Y_n,\ \Yref$ & przybliżenie w~węźle $t_n$ i~rozwiązanie referencyjne \\
+$x_n,y_n,z_n$ & składowe przybliżenia $\Y_n$ \\
+$\F,\ \F_n$ & prawa strona układu i~jej wartość w~punkcie $(t_n,\Y_n)$ \\
+$\mathbf{k}_1,\ldots,\mathbf{k}_4$ & nachylenia w~jednym kroku metody RK4 \\
+$\J,\ \J_a,\ \J_b,\ \mathbf I$ & jakobian prawej strony, jego postacie dla (a) i~(b), macierz jednostkowa \\
+$\mathbf c_n,\ \G_n,\ \V,\ \Delta\V$ & znana część wzoru Geara, residuum, przybliżenie i~poprawka Newtona \\
+$u,\ u_{n-k}$ & rozwiązanie równania testowego i~jego przybliżenie w~węźle $t_{n-k}$ \\
+$\lambda,\ \mu$ & parametr równania testowego i~iloczyn $h\lambda$ \\
+$K,\ k,\ a_k,\ b_k$ & liczba kroków metody, indeks opóźnienia i~współczynniki metody \\
+$\xi,\ \varphi,\ \imag$ & zmienna transformaty Z, kąt na okręgu jednostkowym i~jednostka urojona \\
+$P,\ \mathcal S$ & wielomian charakterystyczny i~obszar stabilności metody \\
+$i,\ \lambda_i(t)$ & indeks i~wartość własna jakobianu na trajektorii referencyjnej \\
+$\hk(t),\ h_{\min}$ & chwilowy próg AB2 i~jego minimum na siatce czasu \\
+$\|\cdot\|_2,\ \|\cdot\|_\infty$ & norma euklidesowa i~największy moduł składowej wektora \\
+$e_n,\ E(h),\ D(h)$ & błąd w~węźle, maksymalny błąd globalny i~odchylenie iloczynu $xz$ \\
+$p,\ C$ & rząd zbieżności i~współczynnik w~modelu błędu \\
+\end{tabular}
+
+\medskip\noindent\textbf{Akronimy i~skróty}\par\smallskip
+\noindent\begin{tabular}{@{}p{0.235\textwidth}p{0.74\textwidth}@{}}
+AB2 & jawna metoda Adamsa--Bashfortha rzędu drugiego \\
+G3 & metoda Geara rzędu trzeciego \\
+RK4 & klasyczna metoda Rungego--Kutty rzędu czwartego \\
+MATLAB & środowisko obliczeniowe
+\end{tabular}
+
+\clearpage
+\section{Wprowadzenie}
+\subsection{Cel projektu i~badane układy}
+
+Sprawdziliśmy, jak krok całkowania wpływa na stabilność i~dokładność dwóch
+metod wielokrokowych. Interesowało nas zwłaszcza, czy po przekroczeniu
+granicy wyznaczonej z~linearyzacji od razu zaobserwujemy narastanie
+oscylacji. Porównaliśmy też szybkość, z~jaką maleją błędy obu metod przy
+dwukrotnym zmniejszaniu kroku.
+
+Rozwiązaliśmy dwa zagadnienia początkowe z~treści zadania~\cite{zadanie}.
+Wektor stanu oznaczamy przez $\Y(t)=(x(t),y(t),z(t))^{\mathsf T}$, a~prawą
+stronę równania $\dot{\Y}=\F(t,\Y)$ przez $\F$. Kropka oznacza pochodną
+względem czasu $t$. W~układzie (a) otrzymujemy
+\begin{equation}\label{eq:a}
+\begin{aligned}
+\dot x &= 2-\tfrac1{10}x-\tfrac35xy+\tfrac15xz,\\
+\dot y &= \tfrac32-\tfrac1{10}y+\tfrac3{10}xy-\tfrac25yz,\\
+\dot z &= 1-2z-\tfrac1{10}xz+\tfrac45yz,
+\end{aligned}
+\qquad \Y(0)=\begin{bmatrix}3\\2\\1\end{bmatrix}.
+\end{equation}
+Układ (b) ma postać
+\begin{equation}\label{eq:b}
+\begin{aligned}
+\dot x &= x-\tfrac14xy,\\
+\dot y &= -y+\tfrac1{10}xy-\tfrac3{10}yz,\\
+\dot z &= -z+\tfrac14yz,
+\end{aligned}
+\qquad \Y(0)=\begin{bmatrix}8\\3\\2\end{bmatrix}.
+\end{equation}
+Z~pierwszego i~trzeciego równania układu~\eqref{eq:b} wynika zależność,
+którą wykorzystaliśmy do niezależnego sprawdzenia wyników.
+\begin{equation}\label{eq:inv}
+\frac{\dint}{\dint t}(xz)=z\dot x+x\dot z
+=xz\left(1-\tfrac14y-1+\tfrac14y\right)=0,
+\qquad x(t)z(t)=x(0)z(0)=16.
+\end{equation}
+
+\subsection{Metody wielokrokowe i~wyznaczanie wartości startowych}
+
+Przez $\Y_n$ oznaczamy przybliżenie w~chwili $t_n=nh$ dla stałego kroku
+$h>0$, a~przez $\F_n$ wartość $\F(t_n,\Y_n)$. W~jawnej metodzie
+Adamsa--Bashfortha drugiego rzędu (AB2) korzystaliśmy z~dwóch znanych
+wartości prawej strony~\cite{zadanie}.
+\begin{equation}\label{eq:ab}
+\Y_n=\Y_{n-1}+\frac h2(3\F_{n-1}-\F_{n-2}),\qquad n\geq 2.
+\end{equation}
+W~zamkniętej metodzie Geara trzeciego rzędu (G3) prawa strona zależy
+od szukanego wektora $\Y_n$~\cite{zadanie}.
+\begin{equation}\label{eq:gear}
+\Y_n=\frac{18\Y_{n-1}-9\Y_{n-2}+2\Y_{n-3}}{11}
++\frac{6h}{11}\F(t_n,\Y_n),\qquad n\geq3.
+\end{equation}
+Do rozruchu użyliśmy klasycznej metody Rungego--Kutty czwartego rzędu
+(RK4)~\cite{fnc}. Dla AB2 obliczyliśmy w~ten sposób $\Y_1$, a~dla G3
+kolejno $\Y_1$ i~$\Y_2$. Zachowaliśmy ten sam krok $h$. W~każdym kroku RK4
+obliczaliśmy cztery nachylenia i~ich średnią ważoną.
+\begin{equation}\label{eq:rk}
+\begin{aligned}
+\mathbf k_1&=\F(t_n,\Y_n),&
+\mathbf k_2&=\F(t_n+h/2,\Y_n+h\mathbf k_1/2),\\
+\mathbf k_3&=\F(t_n+h/2,\Y_n+h\mathbf k_2/2),&
+\mathbf k_4&=\F(t_n+h,\Y_n+h\mathbf k_3),
+\end{aligned}
+\end{equation}
+\begin{equation}\label{eq:rkout}
+\Y_{n+1}=\Y_n+\frac h6(\mathbf k_1+2\mathbf k_2+2\mathbf k_3+\mathbf k_4).
+\end{equation}
+
+\clearpage
+\subsection{Metoda Newtona i~jakobiany układów}
+
+W~każdym kroku G3 przenieśliśmy wszystkie wyrazy równania~\eqref{eq:gear}
+na jedną stronę. Przez $\mathbf c_n$ oznaczyliśmy część zależną od poprzednich
+punktów. Dla wektora próbnego $\V$ residuum $\G_n$ ma postać
+\begin{equation}\label{eq:G}
+\mathbf c_n=\frac{18\Y_{n-1}-9\Y_{n-2}+2\Y_{n-3}}{11},
+\qquad \G_n(\V)=\V-\mathbf c_n-\frac{6h}{11}\F(t_n,\V).
+\end{equation}
+Rozwiązywaliśmy równanie $\G_n(\V)=\mathbf 0$ metodą Newtona~\cite{fnc}.
+Zaczynaliśmy od $\V=\Y_{n-1}$. W~każdej iteracji wyznaczaliśmy poprawkę
+$\Delta\V$ z~układu liniowego i~aktualizowaliśmy przybliżenie.
+\begin{equation}\label{eq:newton}
+\left(\mathbf I-\frac{6h}{11}\J(t_n,\V)\right)\Delta\V=\G_n(\V),
+\qquad \V\leftarrow\V-\Delta\V.
+\end{equation}
+Tutaj $\mathbf I$ jest macierzą jednostkową, a~$\J=\partial\F/\partial\Y$
+jest jakobianem prawej strony. Różniczkując~\eqref{eq:a} i~\eqref{eq:b}
+kolejno względem $x,y,z$, otrzymaliśmy
+\begin{equation}\label{eq:ja}
+\J_a=\begin{bmatrix}
+-\tfrac1{10}-\tfrac35y+\tfrac15z&-\tfrac35x&\tfrac15x\\
+\tfrac3{10}y&-\tfrac1{10}+\tfrac3{10}x-\tfrac25z&-\tfrac25y\\
+-\tfrac1{10}z&\tfrac45z&-2-\tfrac1{10}x+\tfrac45y
+\end{bmatrix},
+\end{equation}
+\begin{equation}\label{eq:jb}
+\J_b=\begin{bmatrix}
+1-\tfrac14y&-\tfrac14x&0\\
+\tfrac1{10}y&-1+\tfrac1{10}x-\tfrac3{10}z&-\tfrac3{10}y\\
+0&\tfrac14z&-1+\tfrac14y
+\end{bmatrix}.
+\end{equation}
+
+\subsection{Obszary stabilności i~linearyzacja}
+
+Rozważyliśmy równanie testowe
+$\dot u=\lambda u$ ze stałym parametrem zespolonym $\lambda$.
+Wprowadziliśmy $\mu=h\lambda$. Dla metody $K$-krokowej o~współczynnikach
+$a_k,b_k$ przyjęliśmy $a_0=-1$. Opóźnieniu o~$k$ kroków odpowiada
+w~transformacie Z~czynnik $\xi^{-k}$. Po pominięciu składników związanych
+z~warunkami początkowymi otrzymaliśmy równanie charakterystyczne
+\begin{equation}\label{eq:char}
+\sum_{k=0}^{K}(a_k+\mu b_k)u_{n-k}=0
+\quad\Longrightarrow\quad
+P(\xi;\mu)=\sum_{k=0}^{K}(a_k+\mu b_k)\xi^{K-k}=0.
+\end{equation}
+Do obszaru $\mathcal S$ zaliczyliśmy te $\mu$, dla których wszystkie
+pierwiastki mają moduł mniejszy od jedności. Na granicy podstawiliśmy
+$\xi=\exp(\imag\varphi)$, gdzie $\imag^2=-1$ oraz $0\leq\varphi\leq2\pi$.
+\begin{equation}\label{eq:bound}
+\mu(\varphi)=-\frac{\sum_{k=0}^K a_k\exp(-\imag k\varphi)}
+                  {\sum_{k=0}^K b_k\exp(-\imag k\varphi)}.
+\end{equation}
+Wzdłuż rozwiązania referencyjnego $\Yref(t)$ wyznaczyliśmy wartości własne
+$\lambda_i(t)$ macierzy $\J(t,\Yref(t))$. Dla ustalonej chwili sprawdzaliśmy
+jednocześnie trzy warunki.
+\begin{equation}\label{eq:lok}
+h\lambda_1(t)\in\mathcal S\quad\land\quad
+h\lambda_2(t)\in\mathcal S\quad\land\quad
+h\lambda_3(t)\in\mathcal S.
+\end{equation}
+W~każdej badanej chwili analizowaliśmy układ liniowy
+z~jakobianem ustalonym w~tej chwili. Dla AB2 wyznaczyliśmy chwilową
+granicę kroku metodą bisekcji. Skutki naruszenia warunku~\eqref{eq:lok}
+sprawdziliśmy w~symulacji układu nieliniowego, w~którym jakobian się zmienia.
+
+\clearpage
+\section{Metodyka eksperymentów}\label{sec:met}
+\subsection{Rozwiązanie referencyjne i~test lokalny}
+
+Obliczenia wykonaliśmy w~środowisku MATLAB R2025b. Skrypt \texttt{main.m}
+uruchamialiśmy z~katalogu \texttt{kod}. W~zadaniu nie podano jednostek
+czasu ani składowych stanu, więc zachowaliśmy skalę z~równań.
+Jako $\Yref$ przyjęliśmy wynik funkcji \texttt{ode45} z~adaptacyjnym
+krokiem oraz tolerancjami względną i~bezwzględną równymi $10^{-12}$~\cite{ode}.
+Jest to przybliżenie numeryczne, obarczone własnym błędem.
+
+Granicę~\eqref{eq:bound} wyznaczyliśmy dla 2401 równomiernie rozmieszczonych
+kątów. Pierwiastki obliczaliśmy funkcją \texttt{roots}, wymagając
+$|\xi|<1-10^{-12}$, żeby ograniczyć wpływ zaokrągleń na granicy.
+W~przypadku G3 odrzucaliśmy też punkty, dla których
+$|11-6\mu|<10^{-14}$, gdyż współczynnik przy najwyższej potędze zanika
+lub jest bliski zeru.
+
+Dla układu (a) przyjęliśmy koniec przedziału $T=25$, a~dla (b) $T=40$.
+W 1001 równoodległych chwilach od 0 do $T$ obliczyliśmy wartości własne
+funkcją \texttt{eig}. Dla AB2 szukaliśmy chwilowej granicy $\hk(t)$
+metodą bisekcji. Jeśli choć jedna część rzeczywista była nieujemna,
+zapisywaliśmy umownie zero. W~pozostałych przypadkach wykonaliśmy 28 podziałów
+przedziału od zera do $1{,}1/\max_i|\lambda_i(t)|$. Przy każdym podziale
+sprawdzaliśmy warunek~\eqref{eq:lok}. Najmniejszą wartość $\hk(t)$
+na siatce oznaczyliśmy przez $h_{\min}$.
+
+Na mapach uwzględniliśmy 120 równoodległych kroków od $0{,}01$ do $1{,}50$.
+Dla AB2 porównaliśmy je z~$\hk(t)$. Dla G3 sprawdziliśmy każdy krok
+oddzielnie i~wybraliśmy te, które spełniały warunek we wszystkich próbkach.
+W~ten sposób uwzględniliśmy możliwość, że warunek znów będzie spełniony
+przy większym kroku.
+
+\subsection{Próby ze stałym krokiem i~kryteria przerwania}
+
+W~symulacjach nieliniowych zwiększaliśmy $h$ co $0{,}01$ do $1{,}50$,
+zaczynając od $0{,}05$ dla (a) i~od $0{,}02$ dla (b). Planowaliśmy
+$N=\lfloor T/h\rfloor$ pełnych kroków. Przy wyznaczaniu $N$ dodawaliśmy
+do ilorazu $10^{-12}$ na wypadek zaokrąglenia w~dół wyniku całkowitego.
+Wartości referencyjne w~węzłach pobieraliśmy funkcją \texttt{deval}~\cite{deval}.
+Do narysowania krzywych referencyjnych użyliśmy 2001 próbek.
+
+W~G3 przyjmowaliśmy $\Y_n=\V$, gdy $\|\G_n(\V)\|_\infty<10^{-12}$.
+Dopuszczaliśmy 25 poprawek. Przerywaliśmy iteracje, gdy pojawiła się wartość nieskończona
+lub nieokreślona albo gdy funkcja \texttt{rcond} dla macierzy
+z~\eqref{eq:newton} zwróciła wynik poniżej $10^{-15}$. Osobno rejestrowaliśmy błąd startu
+RK4, brak zbieżności Newtona i~rozbieżność przebiegu.
+
+Za próg przerwania przyjęliśmy $\|\Y_n\|_2>10^3$. W~G3 sprawdzaliśmy go
+po uzyskaniu zbieżności Newtona. Dla każdej metody podaliśmy pierwsze $h$,
+przy którym przerwaliśmy obliczenia, i~sprawdziliśmy też wszystkie
+kolejne kroki z~siatki. Na wykresach przerwanych prób zaznaczyliśmy
+chwilę pierwszego nieudanego kroku.
+
+\subsection{Pomiar błędu i~kosztu obliczeń}\label{sec:blad}
+Dla ukończonych prób obliczyliśmy błąd w~węźle $e_n$ i~maksimum $E(h)$
+po wszystkich węzłach. W~układzie (b) dla wybranych kroków sprawdziliśmy
+też maksymalne odchylenie $D(h)$ od zależności~\eqref{eq:inv}.
+\begin{equation}\label{eq:err}
+e_n=\|\Y_n-\Yref(t_n)\|_2,\qquad
+E(h)=\max_{0\leq n\leq N}e_n,\qquad
+D(h)=\max_{0\leq n\leq N}|x_nz_n-16|.
+\end{equation}
+
+\clearpage
+W~badaniu zbieżności dla obu układów przyjęliśmy $T=20$ i~$h=T/N$.
+Zaczęliśmy od $N=200$ i~sześciokrotnie podwoiliśmy liczbę kroków.
+Funkcji \texttt{ode45} przekazaliśmy te same węzły, w~których obliczaliśmy
+$\Y_n$. Próg normy wynosił tu $10^6$. Przy założeniu $E(h)\approx Ch^p$
+oszacowaliśmy rząd $p$ jako nachylenie prostej dopasowanej metodą
+najmniejszych kwadratów do pięciu najmniejszych kroków.
+\begin{equation}\label{eq:p}
+\log E(h)\approx p\log h+\log C.
+\end{equation}
+Dla obu metod i~każdej wartości $h$ policzyliśmy, ile razy wywołaliśmy
+funkcję $\F$, wliczając start RK4. Podaliśmy medianę z~trzech pomiarów czasu rozwiązania
+układu, bez wyznaczania $\Yref$ i~rysowania wykresów.
+
+\section{Wyniki eksperymentów}
+\subsection{Granice obszarów stabilności}
+
+Ze wzorów~\eqref{eq:ab} i~\eqref{eq:gear} odczytaliśmy współczynniki
+w~kolejności od $k=0$ do $k=K$. Zestawiliśmy je w~tabeli~\ref{tab:ab}.
+\begin{table}[!ht]
+\centering
+\caption{Współczynniki obu metod w~konwencji $a_0=-1$.}
+\label{tab:ab}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Metoda & $K$ & $(a_0,\dots,a_K)$ & $(b_0,\dots,b_K)$\\
+\midrule
+AB2 & 2 & $(-1,1,0)$ & $(0,3/2,-1/2)$\\
+G3 & 3 & $(-1,18/11,-9/11,2/11)$ & $(6/11,0,0,0)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Po podstawieniu współczynników z~tabeli~\ref{tab:ab} do
+wzoru~\eqref{eq:char} i~uproszczeniu otrzymaliśmy równania charakterystyczne
+obu metod.
+\begin{equation}\label{eq:poly}
+\begin{aligned}
+\text{AB2}\quad &\xi^2-(1+\tfrac32\mu)\xi+\tfrac12\mu=0,\\
+\text{G3}\quad &(11-6\mu)\xi^3-18\xi^2+9\xi-2=0.
+\end{aligned}
+\end{equation}
+Na rysunku~\ref{fig:obszary} zaznaczyliśmy obszary spełniające ścisły
+warunek na pierwiastki. Dla AB2 do obszaru należał punkt $-0{,}5$,
+a~punkt $-2$ leżał poza nim. Dla G3 sprawdziliśmy analogicznie
+punkt $-5$ należący do obszaru i~punkt $1$ poza nim.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.87\linewidth]{1_obszary_1.pdf}
+\caption{Obszary stabilności AB2 i~G3 na płaszczyźnie $\mu=h\lambda$.
+Niebieskie pole oznacza spełnienie warunku $|\xi|<1$ dla wszystkich
+pierwiastków. Skale obu paneli są różne.}
+\label{fig:obszary}
+\end{figure}
+
+Na osi rzeczywistej AB2 jest stabilna dla $-1<\mu<0$. Na granicy AB2
+mamy z~\eqref{eq:bound} $|\mu|^2=(2-2\cos\varphi)/(2{,}5-1{,}5\cos\varphi)\leq1$.
+Stąd wybór górnej granicy bisekcji. Pętla G3 wchodzi na lewą
+półpłaszczyznę do $\operatorname{Re}\mu=-0{,}0833$, a~dodatnią półoś przecina w~$6{,}6667$.
+
+\clearpage
+\subsection{Układ (a) wzdłuż trajektorii referencyjnej}
+
+W~rozwiązaniu referencyjnym początkowe oscylacje zanikają.
+Dla $t=25$ otrzymaliśmy $\Yref(25)\approx(2{,}1835,\,2{,}3536,\,2{,}9809)^{\mathsf T}$.
+W~układzie (a) części rzeczywiste wartości własnych wynosiły od $-1{,}1050$
+do $-0{,}2158$. Próg $\hk(t)$ zmieniał się od $0{,}42650$ do $0{,}71283$
+i~pod koniec osiągnął $0{,}44623$ (rysunek~\ref{fig:la}).
+\begin{figure}[!ht]
+\centering
+\wykres{2_teoria_1}
+\caption{Układ (a). Wartości własne jakobianu uporządkowane w~każdej chwili
+według malejącej części rzeczywistej oraz chwilowa granica AB2.}
+\label{fig:la}
+\end{figure}
+
+Przy $h=0{,}43$ warunek~\eqref{eq:lok} spełniało $98{,}4\%$ próbek dla AB2
+i~$100{,}0\%$ dla G3. Dla AB2 warunek nie był spełniony w~16 próbkach
+trajektorii referencyjnej od $t=1{,}500$ do $t=1{,}875$, tuż przed
+pierwszym maksimum $z$ (rysunek~\ref{fig:ma}). W~tym przedziale wypada
+tylko jeden węzeł siatki AB2, w~chwili $t=1{,}72$.
+Dla G3 każdy ze 120 kroków spełnił warunek na całej siatce czasu.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.965\linewidth]{2_teoria_2.pdf}
+\caption{Układ (a). Mapy dla $t\in[0,25]$ i~początek rozwiązania referencyjnego.
+Linia przerywana oznacza $h=0{,}43$, a~czarna krzywa $\hk(t)$.
+Zielone tło oznacza spełnienie warunku~\eqref{eq:lok}, a~czerwone jego naruszenie.}
+\label{fig:ma}
+\end{figure}
+
+\clearpage
+\subsection{Układ (a) po przekroczeniu granicy AB2}
+
+Na rysunkach~\ref{fig:aa}, \ref{fig:ga}, \ref{fig:ab} i~\ref{fig:gb}
+czarne linie pokazują rozwiązanie referencyjne. Linia ciągła oznacza $x$,
+przerywana $y$, a~kropkowana $z$.
+
+Na rysunku~\ref{fig:aa} przy $h=0{,}42$ i~$h=0{,}43$ oscylacje z~czasem
+zanikają, choć w~drugim przypadku chwilowo naruszyliśmy
+warunek~\eqref{eq:lok}. Przy $h=0{,}48$ oscylacje utrzymują się do końca
+próby, a~przy $h=0{,}60$ obliczenia przerwaliśmy w~chwili $t=6{,}60$.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.985\linewidth]{3_eksperyment_1.pdf}
+\caption{Układ (a), AB2. Kolorowe przebiegi porównaliśmy z~\texttt{ode45}.
+Pionowe linie oznaczają czas nieudanego kroku na wykresie przebiegu
+i~$h_{\min}$ na wykresie błędu. Błędy obu metod przedstawiliśmy w~skali
+logarytmicznej dla ukończonych prób.}
+\label{fig:aa}
+\end{figure}
+
+Przy $h=0{,}48$ G3 odtworzyła tłumienie oscylacji (rysunek~\ref{fig:ga}).
+Dla $h=1{,}20$ różnice były widoczne od początku. Dwa kroki startowe
+wykonaliśmy metodą RK4. Pierwszy krok G3 przypadał na $t=3{,}60$.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.985\linewidth]{3_eksperyment_2.pdf}
+\caption{Układ (a), G3. Porównanie z~rozwiązaniem referencyjnym dla pięciu
+kroków. Przy dużych krokach pierwsze maksimum $z$ wypada pomiędzy węzłami.}
+\label{fig:ga}
+\end{figure}
+
+\clearpage
+\subsection{Układ (b) wzdłuż trajektorii referencyjnej}
+
+W~układzie (b) oscylacje utrzymywały się przez cały badany czas.
+Części rzeczywiste wartości własnych zmieniały się od $-0{,}4446$ do
+$0{,}6168$ (rysunek~\ref{fig:lb}). W~$12{,}2\%$ próbek wszystkie były ujemne.
+
+W~chwili $t=0$ z~\eqref{eq:jb} otrzymaliśmy w~przybliżeniu wartości własne
+$0{,}0125$ i~$-0{,}4063\pm0{,}9125\imag$.
+Pierwsza wartość leży na dodatniej półosi rzeczywistej i~pozostaje na niej po pomnożeniu
+przez dowolne $h>0$. Już to wyklucza spełnienie
+warunku~\eqref{eq:lok} przez AB2 w~całym przedziale.
+\begin{figure}[!ht]
+\centering
+\wykres{2_teoria_3}
+\caption{Układ (b). Zmiany widma jakobianu i~chwilowej granicy AB2.
+Wartość $\hk(t)=0$ oznacza brak dopuszczalnego dodatniego kroku
+w~danej chwili.}
+\label{fig:lb}
+\end{figure}
+
+Dla G3 żaden ze 120 kroków nie spełniał warunku we wszystkich próbkach.
+Przy $h=0{,}25$ obie metody spełniały go w~$12{,}2\%$ próbek
+(rysunek~\ref{fig:mb}). Dodatnia część rzeczywista może oznaczać wzrost
+zaburzeń już w~równaniu ciągłym. Naruszenie lokalnego warunku stabilności
+nie musi więc oznaczać narastania błędu numerycznego.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.965\linewidth]{2_teoria_4.pdf}
+\caption{Układ (b). Mapy lokalnej stabilności i~rozwiązanie referencyjne na $[0,40]$.
+Zielone tło oznacza spełnienie warunku~\eqref{eq:lok}, a~czerwone jego
+naruszenie. Linia przerywana wskazuje $h=0{,}25$ użyte w~dolnych panelach.}
+\label{fig:mb}
+\end{figure}
+
+\clearpage
+\subsection{Układ (b) przy zwiększaniu kroku}
+
+Przy $h=0{,}02$ trajektorie AB2 i~G3 prawie pokrywają się
+z~referencyjną. Przy $h=0{,}15$ przesunięcie kolejnych maksimów $x$
+jest coraz wyraźniejsze. Przy $h=0{,}50$ ukończyliśmy obliczenia AB2,
+ale wszystkie trzy składowe przyjmowały wartości ujemne (rysunek~\ref{fig:ab}).
+Przy zadanych warunkach początkowych rozwiązanie dokładne zachowuje
+dodatniość, ponieważ każda pochodna zawiera odpowiadającą jej składową
+jako czynnik.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.985\linewidth]{3_eksperyment_3.pdf}
+\caption{Układ (b), AB2. Przy $h=0{,}55$ próba zakończyła się w~chwili
+$t=7{,}15$. Przerwy na wykresie $E(h)$ oznaczają kroki, dla których
+obliczenia przerwano.}
+\label{fig:ab}
+\end{figure}
+
+Na rysunku~\ref{fig:gb} widać dwie przyczyny przerwania G3.
+Przy $h=0{,}52$ norma rozwiązania przekroczyła próg w~chwili $t=35{,}88$.
+Przy $h=1{,}00$ w~chwili $t=14{,}00$ nie udało się rozwiązać układu
+nieliniowego z~wymaganą dokładnością.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.985\linewidth]{3_eksperyment_4.pdf}
+\caption{Układ (b), G3. Linie pionowe wskazują pierwsze nieudane kroki.
+Dla $h=0{,}52$ przekroczono próg normy, a~dla $h=1{,}00$ metoda Newtona
+nie osiągnęła zbieżności. W~obu panelach zakres osi pionowej to
+trzykrotność rozstępu rozwiązania referencyjnego.}
+\label{fig:gb}
+\end{figure}
+
+\clearpage
+\subsection{Porównanie prognozy z~przebiegiem obliczeń}
+
+W~tabeli~\ref{tab:przerwania} porównaliśmy warunek lokalny z~wynikami
+symulacji. W~układzie (a) pierwsze przerwanie AB2 nastąpiło przy kroku
+większym od $h_{\min}$ o~około $20\%$. W~układzie (b) po przerwaniu AB2
+przy $h=0{,}51$ ukończyliśmy tą metodą próby dla $h=0{,}52$ i~$h=0{,}53$.
+Błędy $E(h)$ wyniosły jednak odpowiednio $15{,}83$ i~$18{,}45$.
+Wartość pierwszego kroku powodującego przerwanie zależy od przyjętej
+siatki, czasu obserwacji i~progu normy.
+\begin{table}[!ht]
+\centering
+\caption{Porównanie linearyzacji z~symulacją. W~linearyzacji G3
+sprawdziliśmy 120 równoodległych wartości $h$ od $0{,}01$ do $1{,}50$.
+W~symulacjach obu metod zwiększaliśmy $h$ co $0{,}01$ i~stosowaliśmy
+próg normy $10^3$.}
+\label{tab:przerwania}
+\begin{tabular}{@{}ccllr@{}}
+\toprule
+Układ &$T$ &Metoda & Wynik linearyzacji & Pierwsze $h$ z~przerwaniem\\
+\midrule
+(a)&25&AB2 & $h_{\min}\approx0{,}42650$ & $0{,}51$\\
+(a)&25&G3 & wszystkie badane kroki & brak do $1{,}50$\\
+(b)&40&AB2 & brak dodatniego kroku & $0{,}51$\\
+(b)&40&G3 & żaden z~badanych kroków & $0{,}52$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Tłumienie oscylacji w~układzie (a).}
+Dla $h=0{,}44$ i~$h=0{,}45$ maksymalny błąd AB2 był podobny.
+Błąd w~ostatnim węźle przy $h=0{,}45$ był około 3,5 raza większy
+niż przy $h=0{,}44$ (tabela~\ref{tab:koniec}). Kroki te leżą po przeciwnych stronach
+wartości $\hk(25)=0{,}44623$. Ostatnie węzły wypadały w~różnych chwilach, więc
+porównanie $e_N$ zależy też od fazy oscylacji.
+\begin{table}[!ht]
+\centering
+\caption{Maksymalny błąd AB2 i~błąd w~ostatnim pełnym węźle dla układu (a).}
+\label{tab:koniec}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$h$ & $t_N$ & $E(h)$ & $e_N$\\
+\midrule
+0,44 & 24,64 & 1,211 & 0,1976\\
+0,45 & 24,75 & 1,228 & 0,7012\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Wpływ startu RK4 w~układzie (a).}
+Dla G3 przy $h=1{,}20$ błędy w~pierwszych dwóch krokach wyniosły
+$0{,}372$ i~$0{,}665$, a~przy $h=1{,}50$ odpowiednio $1{,}655$
+i~$3{,}573$ w~przybliżeniu. W~obu próbach największy błąd wystąpił
+w~drugim kroku RK4, jeszcze przed pierwszym krokiem G3.
+
+\paragraph{Zachowanie iloczynu w~układzie (b).}
+W~tabeli~\ref{tab:xz} podaliśmy odchylenia od wartości 16.
+Dla AB2 przy $h=0{,}50$ odchylenie wyniosło około $38{,}5$.
+Mimo ukończenia symulacji rozwiązanie było bardzo niedokładne.
+\begin{table}[!ht]
+\centering
+\caption{Maksymalne odchylenie $D(h)$ w~układzie (b) do $T=40$.
+Uwzględniliśmy ukończone przebiegi z~rysunków~\ref{fig:ab} i~\ref{fig:gb}.}
+\label{tab:xz}
+\begin{tabular}{@{}rcc@{}}
+\toprule
+$h$ & $D(h)$ dla AB2 & $D(h)$ dla G3\\
+\midrule
+0,02 & $6{,}81\cdot10^{-3}$ & $1{,}11\cdot10^{-3}$\\
+0,15 & $8{,}42\cdot10^{-1}$ & $4{,}86\cdot10^{-1}$\\
+0,30 & $7{,}83\cdot10^{0}$ & ---\\
+0,40 & --- & $1{,}24\cdot10^{1}$\\
+0,50 & $3{,}85\cdot10^{1}$ & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\subsection{Dokładność, rząd zbieżności i~koszt obliczeń}
+
+Dla każdego kroku w~tabeli~\ref{tab:bledy} G3 dała mniejszy błąd niż AB2.
+W~obu metodach błędy bezwzględne były większe dla układu (b).
+\begin{table}[!ht]
+\centering
+\caption{Maksymalny błąd globalny $E(h)$ względem \texttt{ode45} na $[0,20]$
+przy $h=20/N$.}
+\label{tab:bledy}
+\begin{tabular}{@{}rrcccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{Układ (a)} & \multicolumn{2}{c}{Układ (b)}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+$N$ & $h$ & AB2 & G3 & AB2 & G3\\
+\midrule
+200 & 0,1000000 & $3{,}373\cdot10^{-2}$ & $4{,}145\cdot10^{-3}$ & $1{,}285\cdot10^{0}$ & $1{,}681\cdot10^{-1}$\\
+400 & 0,0500000 & $8{,}451\cdot10^{-3}$ & $5{,}226\cdot10^{-4}$ & $3{,}316\cdot10^{-1}$ & $2{,}111\cdot10^{-2}$\\
+800 & 0,0250000 & $2{,}121\cdot10^{-3}$ & $6{,}550\cdot10^{-5}$ & $8{,}443\cdot10^{-2}$ & $2{,}643\cdot10^{-3}$\\
+1600 & 0,0125000 & $5{,}315\cdot10^{-4}$ & $8{,}198\cdot10^{-6}$ & $2{,}132\cdot10^{-2}$ & $3{,}304\cdot10^{-4}$\\
+3200 & 0,0062500 & $1{,}330\cdot10^{-4}$ & $1{,}025\cdot10^{-6}$ & $5{,}359\cdot10^{-3}$ & $4{,}131\cdot10^{-5}$\\
+6400 & 0,0031250 & $3{,}328\cdot10^{-5}$ & $1{,}282\cdot10^{-7}$ & $1{,}343\cdot10^{-3}$ & $5{,}164\cdot10^{-6}$\\
+12800 & 0,0015625 & $8{,}323\cdot10^{-6}$ & $1{,}603\cdot10^{-8}$ & $3{,}363\cdot10^{-4}$ & $6{,}455\cdot10^{-7}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Z~dopasowania~\eqref{eq:p} dla AB2 otrzymaliśmy $p=1{,}9985$ w~układzie
+(a) i~$p=1{,}9932$ w~(b). Dla G3 uzyskaliśmy odpowiednio $2{,}9992$
+i~$2{,}9998$. Na rysunkach~\ref{fig:da} i~\ref{fig:db} widać zgodność
+nachyleń z~rzędami podanymi w~zadaniu~\cite{zadanie}.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.965\linewidth]{4_dokladnosc_1.pdf}
+\caption{Układ (a). Zależność błędu od kroku, liczby wywołań $\F$
+i~czasu obliczeń. Linie przerywane wyznaczają nachylenia dla rzędów 2 i 3.}
+\label{fig:da}
+\end{figure}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.965\linewidth]{4_dokladnosc_2.pdf}
+\caption{Układ (b). Zależność błędu od kroku, liczby wywołań $\F$
+i~czasu obliczeń. Obie osie mają skalę logarytmiczną.}
+\label{fig:db}
+\end{figure}
+
+\clearpage
+Przy tej samej liczbie kroków AB2 wymagała mniej czasu. W~tej metodzie
+po rozruchu przechowywaliśmy dwie ostatnie wartości $\F$ i~w kolejnym kroku
+potrzebowaliśmy co najwyżej jednej nowej. W~G3 każda poprawka Newtona
+wymaga dodatkowo obliczenia jakobianu i~rozwiązania układu liniowego.
+Sam licznik wywołań $\F$ nie uwzględnia tych dwóch operacji.
+
+Porównaliśmy też koszt osiągnięcia zadanej dokładności. Dla układu (b)
+przyjęliśmy $E(h)\leq10^{-3}$. Z~tabeli~\ref{tab:bledy} wybraliśmy
+dla każdej metody najmniejsze badane $N$ spełniające ten warunek.
+AB2 potrzebowała $12\,800$ kroków i~$12\,804$ wywołań $\F$, a~G3
+odpowiednio $1600$ i~$4802$. Mediany czasu wyniosły $18{,}08$~ms
+dla AB2 i~$38{,}32$~ms dla G3. W~tym pomiarze mniejsza liczba wywołań
+$\F$ nie wystarczyła do skrócenia czasu. Czasy zależą od komputera
+i~jego obciążenia, szczególnie przy krótkich przebiegach.
+
+\section{Wnioski}
+
+W~układzie (a) minimum chwilowego progu AB2 na siatce wyniosło $0{,}4265$.
+Krótkie naruszenie warunku przy $h=0{,}43$ nie przeszkodziło w~późniejszym
+zbliżeniu się do stanu ustalonego. Przy $h=0{,}48$ oscylacje AB2 utrzymywały
+się, podczas gdy G3 odtworzyła ich zanikanie. Pierwsze przerwanie AB2
+w~skanie nastąpiło przy $h=0{,}51$. Przy największych badanych krokach
+o~maksymalnym błędzie G3 decydował już start RK4.
+
+W~układzie (b) lokalny warunek przy $h=0{,}25$ był spełniony tylko
+w~$12{,}2\%$ próbek dla obu metod. Przy małym kroku $h=0{,}02$
+obie metody dobrze odtwarzały przebieg.
+Wraz ze wzrostem kroku obserwowaliśmy przesunięcie maksimów oraz większe
+odchylenia iloczynu $xz$ od wartości 16. Oba efekty były widoczne
+jeszcze przed przekroczeniem progu przerwania symulacji.
+
+Na ustalonym przedziale czasu dwukrotne zmniejszenie dostatecznie małego
+kroku zmniejszało błąd w~przybliżeniu czterokrotnie dla AB2 i~ośmiokrotnie
+dla G3. W~układzie (b) podobną dokładność uzyskaliśmy przy 1600 krokach
+G3 i~$12\,800$ krokach AB2. W~naszym pomiarze szybciej zakończyły się
+obliczenia AB2. Przy wyborze metody znaczenie ma także
+koszt rozwiązania układu nieliniowego w~każdym kroku G3.
+
+\begin{thebibliography}{9}
+\phantomsection
+\addcontentsline{toc}{section}{Wykorzystane źródła}
+\bibitem{zadanie}
+Politechnika Warszawska, Wydział Matematyki i~Nauk Informacyjnych,
+\textit{Rozwiązywanie układów równań różniczkowych zwyczajnych}.
+Zadanie projektowe nr 2, semestr zimowy 2026/27.
+\bibitem{fnc}
+T.~A. Driscoll, R.~J. Braun, \textit{Fundamentals of Numerical Computation},
+wydanie internetowe, rozdziały
+\href{https://fncbook.com/newtonsys/}{4.5. Newton for nonlinear systems}
+i~\href{https://fncbook.com/rk/}{6.4. Runge--Kutta methods}.
+\url{https://fncbook.com/}.
+\bibitem{ode}
+MathWorks, \textit{ode45}, dokumentacja środowiska MATLAB.
+\url{https://www.mathworks.com/help/matlab/ref/ode45.html}.
+\bibitem{deval}
+MathWorks, \textit{deval}, dokumentacja środowiska MATLAB.
+\url{https://www.mathworks.com/help/matlab/ref/deval.html}.
+\end{thebibliography}
+\end{document}
+
